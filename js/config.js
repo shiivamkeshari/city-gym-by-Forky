@@ -1,5 +1,5 @@
 export const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
+  apiKey: "AIzaSyDSLNfgWNNI6VVTuG5157uwoB7OpLs248s",
   authDomain: "city-gym-by-forky.firebaseapp.com",
   projectId: "city-gym-by-forky",
   appId: "1:982983471302:web:509118dcae5501aba367c7"
