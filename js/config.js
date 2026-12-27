@@ -1,9 +1,8 @@
-// Paste your own values here (see SETUP.md). Nothing here is a password.
 export const firebaseConfig = {
   apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  appId: "PASTE_APP_ID"
+  authDomain: "city-gym-by-forky.firebaseapp.com",
+  projectId: "city-gym-by-forky",
+  appId: "1:982983471302:web:509118dcae5501aba367c7"
 };
 
 export const cloudinary = {
