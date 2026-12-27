@@ -3,7 +3,7 @@
 export const FORKY = {
   name: "Forky",
   tagline: "Your Business, managed Your Way with Forky",
-  logo: "",                    // optional image file in this folder, e.g. "forky-logo.png"
+  logo: "forky.jpg",                    
 
   about: [
     "We are Forky, a complete business management software solutions provider. We help small and growing businesses replace paper registers, scattered chats and spreadsheets with simple software that fits the way they already work.",
@@ -37,7 +37,7 @@ export const FORKY = {
     title: "Meet our founder",
     name: "Shivam Keshari",
     role: "Founder, Forky",
-    photo: "",                 // optional image file in this folder, e.g. "shivam.jpg"
+    photo: "shivam.png",                
     bio: [
       "Shivam is a student at IIT (ISM) Dhanbad and IIM Mumbai",
       "His focus is product thinking, operations and practical problem-solving."
