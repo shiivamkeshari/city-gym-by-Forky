@@ -3,8 +3,8 @@ import { batchSelect, sessionFilter, batchName } from "./batch.js";
 import { h, field, avatar, chip } from "./ui.js";
 import { photoPicker } from "./photo.js";
 import { rank } from "./search.js";
-import { db, collection, getDocs, query, where } from "./firebase.js";
-import { loadAll, members, state, statusOf, payDue, updateInfo, inSession } from "./store.js";
+import { db, collection, getDocs, query, where, doc, writeBatch } from "./firebase.js";
+import { loadAll, members, state, statusOf, payDue, updateInfo, inSession, safe } from "./store.js";
 import { startRenewal, kindClass } from "./renewal.js";
 import { fmtDate, rs, title } from "./util.js";
 
@@ -91,7 +91,44 @@ function profile(c, m) {
     h("div", { class: "pcard" }, avatar(m, "big"), h("h2", {}, m.name), h("div", {}, phoneEl), chip(s.text, kindClass(s))),
     h("dl", { class: "kv" }, rows.map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
     h("div", { class: "prow" }, renew, edit), (m.dueTotal || 0) > 0 ? dueBox : document.createDocumentFragment(),
-    h("h3", {}, "History"), hist);
+    h("h3", {}, "History"), hist, deleteBox(c, m));
+}
+
+// Removes the member, their plan history and attendance. Payments stay so collection totals remain correct.
+async function removeMember(id) {
+  const snaps = await Promise.all(["subscriptions", "attendance"].map(n => getDocs(query(collection(db, n), where("memberId", "==", id)))));
+  const refs = [...snaps.flatMap(s => s.docs.map(d => d.ref)), doc(db, "members", id)];
+  for (let i = 0; i < refs.length; i += 450) {
+    const b = writeBatch(db);
+    refs.slice(i, i + 450).forEach(r => b.delete(r));
+    await safe(b.commit());
+  }
+  state.members.delete(id);
+}
+
+function deleteBox(c, m) {
+  const box = h("div", { class: "card2" });
+  const start = () => {
+    const del = h("button", { type: "button", class: "btn sec bad-text" }, "Delete member");
+    del.addEventListener("click", confirmStep);
+    box.replaceChildren(del);
+  };
+  const confirmStep = () => {
+    const msg = h("div", { class: "err" });
+    const yes = h("button", { type: "button", class: "btn sec bad-text" }, "Yes, delete");
+    const no = h("button", { type: "button", class: "btn sec" }, "Cancel");
+    no.addEventListener("click", start);
+    yes.addEventListener("click", async () => {
+      if (!navigator.onLine) { msg.textContent = "Connect to the internet to delete."; return; }
+      yes.disabled = no.disabled = true; yes.textContent = "Deleting…";
+      try { await removeMember(m.id); list(c); }
+      catch (e) { msg.textContent = "Could not delete: " + e.message; yes.disabled = no.disabled = false; yes.textContent = "Yes, delete"; }
+    });
+    box.replaceChildren(h("p", {}, "Delete " + m.name + "? Their details, plan history and attendance will be removed permanently." +
+      ((m.dueTotal || 0) > 0 ? " They still owe " + rs(m.dueTotal) + "." : "")), msg, h("div", { class: "prow" }, yes, no));
+  };
+  start();
+  return box;
 }
 
 async function loadHistory(id) {
