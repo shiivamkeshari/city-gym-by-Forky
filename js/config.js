@@ -6,8 +6,8 @@ export const firebaseConfig = {
 };
 
 export const cloudinary = {
-  cloudName: "PASTE_CLOUD_NAME",
-  uploadPreset: "PASTE_UNSIGNED_PRESET_NAME"
+  cloudName: "iusjl9gr",
+  uploadPreset: "citygym_photos"
 };
 
 export const APP = {
