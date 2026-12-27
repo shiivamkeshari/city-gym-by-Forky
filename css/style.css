@@ -141,3 +141,12 @@ a.btn{display:block;text-align:center;text-decoration:none;margin:8px 0}
 .proj{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .proj p{margin:4px 0 6px;color:var(--mute);font-size:14px}
 .proj a.btn{display:inline-block;margin:0}
+
+/* Forky page: company layout */
+.founder{text-align:center;margin-bottom:8px}
+.founder h3{margin:8px 0 2px;font-size:20px}
+.steps{list-style:none;counter-reset:s;margin:0;padding:0}
+.steps li{counter-increment:s;position:relative;padding:0 0 12px 38px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.steps b,.steps span{display:block}
+.steps span{color:var(--mute);font-size:14px}
