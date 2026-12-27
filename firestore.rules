@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only the owner can read or write anything. Replace the UID below (SETUP.md, step B6).
+    function isOwner() {
+      return request.auth != null && request.auth.uid == "PASTE_OWNER_UID_HERE";
+    }
+    match /{document=**} {
+      allow read, write: if isOwner();
+    }
+  }
+}

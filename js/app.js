@@ -1,0 +1,58 @@
+import { APP, configOk } from "./config.js";
+import { $, bubble } from "./util.js";
+import { init as initChat, start as startChat } from "./chat.js";
+import { initMenu, resetUI } from "./menu.js";
+
+$("credit").textContent = APP.credit;
+document.title = APP.name;
+$("loginTitle").textContent = APP.name;
+$("appTitle").textContent = APP.name;
+initMenu();
+initChat();
+
+function show(which) {
+  ["setupError", "login", "app"].forEach(id => { $(id).hidden = id !== which; });
+}
+
+async function boot() {
+  if (!configOk()) { show("setupError"); return; }
+  const [{ onUser, login, logout, resetPassword, friendly }, { db, collection, getDocs, query, limit }, store, features] =
+    await Promise.all([import("./auth.js"), import("./firebase.js"), import("./store.js"), import("./features.js")]);
+  features.initFeatures();
+
+  const msg = (t, ok) => { $("loginMsg").textContent = t || ""; $("loginMsg").className = "msg" + (ok ? " ok" : ""); };
+
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    msg(""); $("loginBtn").disabled = true;
+    try { await login($("email").value.trim(), $("password").value); }
+    catch (err) { msg(friendly(err)); }
+    finally { $("loginBtn").disabled = false; }
+  });
+  $("forgotBtn").addEventListener("click", async () => {
+    const email = $("email").value.trim();
+    if (!email) return msg("Type your email above first.");
+    try { await resetPassword(email); msg("Reset link sent. Check your email.", true); }
+    catch (err) { msg(friendly(err)); }
+  });
+  $("logoutBtn").addEventListener("click", () => logout());
+
+  onUser(async user => {
+    if (!user) { resetUI(); store.resetStore(); $("password").value = ""; show("login"); return; }
+    show("app");
+    $("feed").replaceChildren();
+    startChat();
+    try {
+      await getDocs(query(collection(db, "plans"), limit(1)));
+      bubble("Signed in, database connected ✓");
+      store.loadAll().catch(() => {}); // members and plans, once per app open
+    } catch (err) {
+      bubble(err.code === "permission-denied"
+        ? "Database refused access. The owner UID in your Firestore rules does not match this login. See SETUP.md, step B7."
+        : "Database check failed: " + err.message, "bad");
+    }
+  });
+}
+boot().catch(() => {
+  document.body.append(Object.assign(document.createElement("p"), { className: "card", textContent: "The app could not load. Check your internet and reopen it." }));
+});
