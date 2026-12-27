@@ -1,9 +1,10 @@
 import { registerScreen, openScreen } from "./menu.js";
+import { batchSelect, sessionFilter, batchName } from "./batch.js";
 import { h, field, avatar, chip } from "./ui.js";
 import { photoPicker } from "./photo.js";
 import { rank } from "./search.js";
 import { db, collection, getDocs, query, where } from "./firebase.js";
-import { loadAll, members, state, statusOf, payDue, updateInfo } from "./store.js";
+import { loadAll, members, state, statusOf, payDue, updateInfo, inSession } from "./store.js";
 import { startRenewal, kindClass } from "./renewal.js";
 import { fmtDate, rs, title } from "./util.js";
 
@@ -32,9 +33,11 @@ function list(c) {
     try { await loadAll(true); show(); } catch (e) { count.textContent = "Could not refresh: " + e.message; }
     refresh.disabled = false;
   });
+  const only = sessionFilter(() => show());
   const show = () => {
     const q = input.value.trim();
-    const all = q ? rank(q, members()).map(x => x.m) : members().sort((a, b) => a.nameLower.localeCompare(b.nameLower));
+    const pool = members().filter(m => inSession(m, only.value));
+    const all = q ? rank(q, pool).map(x => x.m) : pool.sort((a, b) => a.nameLower.localeCompare(b.nameLower));
     count.textContent = all.length + (q ? " found" : " members");
     out.replaceChildren(...all.slice(0, 200).map(m => {
       const s = statusOf(m);
@@ -46,7 +49,7 @@ function list(c) {
     if (!all.length) out.append(h("p", { class: "stub" }, q ? "No member found." : "No members yet. Use the New button."));
   };
   input.addEventListener("input", show);
-  c.replaceChildren(h("div", { class: "prow" }, input, refresh), count, out);
+  c.replaceChildren(h("div", { class: "prow" }, input, refresh), only, count, out);
   show();
 }
 
@@ -56,7 +59,7 @@ function profile(c, m) {
   back.addEventListener("click", () => list(c));
   const phoneEl = m.phone ? h("a", { href: "tel:" + m.phone.replace(/[^\d+]/g, "") }, m.phone) : "No phone";
   const rows = [
-    ["Plan", m.planName], ["Started", fmtDate(m.startDate)], ["Expires", fmtDate(m.expiryDate)],
+    ["Session", batchName(m.batch)], ["Plan", m.planName], ["Started", fmtDate(m.startDate)], ["Expires", fmtDate(m.expiryDate)],
     ["Dues", (m.dueTotal || 0) > 0 ? rs(m.dueTotal) : "None"], ["Joined", fmtDate(m.joinDate)], ["Last visit", m.lastVisit ? fmtDate(m.lastVisit) : "–"]
   ];
   const renew = h("button", { type: "button", class: "btn" }, "Renew");
@@ -107,6 +110,7 @@ function editForm(c, m) {
   const photo = photoPicker(m.photoUrl || "");
   const name = h("input", { type: "text", value: m.name });
   const phone = h("input", { type: "tel", inputmode: "tel", value: m.phone || "" });
+  const batch = batchSelect(m.batch || "");
   const err = h("div", { class: "err" });
   const save = h("button", { type: "button", class: "btn big" }, "Save changes");
   const cancel = h("button", { type: "button", class: "btn sec" }, "Cancel");
@@ -116,12 +120,13 @@ function editForm(c, m) {
     if (nm.length < 2) { err.textContent = "Enter the member's name."; return; }
     const ph = phone.value.trim();
     if (ph && !/^\+?[\d\s-]{6,}$/.test(ph)) { err.textContent = "Phone number looks wrong."; return; }
+    if (!batch.value) { err.textContent = "Choose Morning or Evening."; return; }
     save.disabled = true; save.textContent = "Saving…";
     try {
       const url = await photo.resolve();
-      await updateInfo(m, { name: nm, phone: ph, photoUrl: url });
+      await updateInfo(m, { name: nm, phone: ph, photoUrl: url, batch: batch.value });
       profile(c, m);
     } catch (e) { err.textContent = e.message; save.disabled = false; save.textContent = "Save changes"; }
   });
-  c.replaceChildren(photo.node, field("Name", name), field("Phone", phone), err, save, cancel);
+  c.replaceChildren(photo.node, field("Name", name), field("Phone", phone), field("Session", batch), err, save, cancel);
 }

@@ -1,9 +1,10 @@
 import { registerScreen, openScreen, closeScreen } from "./menu.js";
 import { h } from "./ui.js";
 import { avatar, chip } from "./ui.js";
+import { sessionFilter } from "./batch.js";
 import { planBlock } from "./planblock.js";
 import { rank } from "./search.js";
-import { loadAll, members, state, renewMember, statusOf, renewalStart } from "./store.js";
+import { loadAll, members, state, renewMember, statusOf, renewalStart, inSession } from "./store.js";
 import { bubble, addDays, fmtDate, rs } from "./util.js";
 
 let preselect = null;
@@ -25,9 +26,10 @@ async function render(c) {
 function search(c) {
   const input = h("input", { type: "text", placeholder: "Search member name…", autocomplete: "off" });
   const out = h("div", { class: "list" });
+  const only = sessionFilter(() => show());
   const show = () => {
     const q = input.value.trim();
-    const r = q ? rank(q, members()).slice(0, 8) : [];
+    const r = q ? rank(q, members().filter(m => inSession(m, only.value))).slice(0, 8) : [];
     out.replaceChildren(...(q && !r.length ? [h("p", { class: "stub" }, "No member found. Check the spelling or use the New button.")] : r.map(({ m }) => {
       const s = statusOf(m);
       const b = h("button", { type: "button", class: "item" }, avatar(m), h("div", { class: "grow" }, h("b", {}, m.name), h("small", {}, m.phone || "")), chip(s.text, kindClass(s)));
@@ -36,7 +38,7 @@ function search(c) {
     })));
   };
   input.addEventListener("input", show);
-  c.replaceChildren(h("p", { class: "hint" }, "Who is renewing?"), input, out);
+  c.replaceChildren(h("p", { class: "hint" }, "Who is renewing?"), only, input, out);
   setTimeout(() => input.focus(), 50);
 }
 

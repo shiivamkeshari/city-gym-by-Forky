@@ -1,7 +1,9 @@
 import { registerScreen } from "./menu.js";
 import { h, avatar, chip } from "./ui.js";
 import { db, collection, getDocs, query, where } from "./firebase.js";
-import { loadAll, members, statusOf, EXPIRING_DAYS } from "./store.js";
+import { loadAll, members, state, statusOf, inSession, EXPIRING_DAYS } from "./store.js";
+import { sessionFilter } from "./batch.js";
+import * as session from "./session.js";
 import { rank } from "./search.js";
 import { openProfile } from "./members.js";
 import { startRenewal, kindClass } from "./renewal.js";
@@ -19,11 +21,18 @@ function monthRange(ym) {
 }
 
 // Wraps a screen: shows Loading…, loads members once, then calls build(container).
-function screen(fn) {
+let only = "all";
+const mine = () => members().filter(m => inSession(m, only));
+function screen(fn, filter = true) {
   return async c => {
     c.replaceChildren(note("Loading…"));
     try { await loadAll(); } catch (e) { c.replaceChildren(h("p", { class: "err" }, "Could not load: " + e.message)); return; }
-    fn(c);
+    if (!filter) return fn(c);
+    const box = h("div");
+    const pick = sessionFilter(() => { only = pick.value; fn(box); });
+    only = pick.value;
+    c.replaceChildren(pick, box);
+    fn(box);
   };
 }
 
@@ -52,6 +61,7 @@ function attendanceSheet(c) {
   const day = h("input", { type: "date", value: todayISO() });
   const mon = h("input", { type: "month", value: todayISO().slice(0, 7) });
   const sess = h("select", {}, opt("all", "Morning and evening"), opt("morning", "Morning"), opt("evening", "Evening"));
+  sess.value = session.current() || "all";
   const out = h("div");
   let token = 0;
   async function load() {
@@ -103,7 +113,7 @@ function subscriptionSheet(c) {
   const out = h("div");
   const show = () => {
     const q = input.value.trim();
-    const list = q ? rank(q, members()).map(x => x.m) : members().sort((a, b) => (a.expiryDate < b.expiryDate ? -1 : 1));
+    const list = q ? rank(q, mine()).map(x => x.m) : mine().sort((a, b) => (a.expiryDate < b.expiryDate ? -1 : 1));
     count.textContent = list.length + " members, soonest expiry first";
     out.replaceChildren(rows(list.map(m => {
       const s = statusOf(m);
@@ -117,7 +127,7 @@ function subscriptionSheet(c) {
 
 /* ---------- Expired / Expiring / Dues / Inactive ---------- */
 function expired(c) {
-  const list = members().filter(m => statusOf(m).kind === "expired").sort((a, b) => (a.expiryDate < b.expiryDate ? 1 : -1));
+  const list = mine().filter(m => statusOf(m).kind === "expired").sort((a, b) => (a.expiryDate < b.expiryDate ? 1 : -1));
   c.replaceChildren(h("p", { class: "hint" }, list.length + " expired. Most recent first."),
     rows(list.map(m => mrow(m, { sub: (m.phone ? m.phone + " · " : "") + "ended " + fmtDate(m.expiryDate) + ((m.dueTotal || 0) > 0 ? " · " + rs(m.dueTotal) + " due" : ""), renew: true })), "No expired members. 🎉"), more(list.length));
 }
@@ -127,7 +137,7 @@ function expiring(c) {
   const out = h("div");
   const show = () => {
     const n = +days.value;
-    const list = members().filter(m => { const l = diffDays(m.expiryDate, todayISO()); return l >= 0 && l <= n; }).sort((a, b) => (a.expiryDate < b.expiryDate ? -1 : 1));
+    const list = mine().filter(m => { const l = diffDays(m.expiryDate, todayISO()); return l >= 0 && l <= n; }).sort((a, b) => (a.expiryDate < b.expiryDate ? -1 : 1));
     out.replaceChildren(h("p", { class: "hint" }, list.length + " expiring in the next " + n + " days."),
       rows(list.map(m => mrow(m, { sub: (m.phone ? m.phone + " · " : "") + "ends " + fmtDate(m.expiryDate), renew: true })), "Nobody is expiring in this time."), more(list.length));
   };
@@ -137,7 +147,7 @@ function expiring(c) {
 }
 
 function dues(c) {
-  const list = members().filter(m => (m.dueTotal || 0) > 0).sort((a, b) => b.dueTotal - a.dueTotal);
+  const list = mine().filter(m => (m.dueTotal || 0) > 0).sort((a, b) => b.dueTotal - a.dueTotal);
   const total = list.reduce((s, m) => s + m.dueTotal, 0);
   c.replaceChildren(h("p", { class: "hint" }, list.length + " members owe " + rs(total) + ". Tap a member to receive payment."),
     rows(list.map(m => mrow(m, { sub: m.phone || "", right: h("b", { class: "bad-text" }, rs(m.dueTotal)) })), "No pending dues. 🎉"), more(list.length));
@@ -148,7 +158,7 @@ function inactive(c) {
   const out = h("div");
   const show = () => {
     const t = todayISO();
-    const list = members().map(m => ({ m, gone: diffDays(t, m.lastVisit || m.joinDate || m.startDate) }))
+    const list = mine().map(m => ({ m, gone: diffDays(t, m.lastVisit || m.joinDate || m.startDate) }))
       .filter(x => x.gone >= 7 && (!onlyActive.checked || statusOf(x.m).kind !== "expired"))
       .sort((a, b) => b.gone - a.gone);
     out.replaceChildren(h("p", { class: "hint" }, list.length + " members absent for 7 days or more."),
@@ -175,13 +185,13 @@ function collection_(c) {
     try {
       const snap = await getDocs(query(collection(db, "payments"), where("date", ">=", a), where("date", "<=", b)));
       if (my !== token) return;
-      const p = snap.docs.map(d => d.data());
+      const p = snap.docs.map(d => d.data()).filter(x => inSession(state.members.get(x.memberId) || {}, only));
       const sum = f => p.filter(f).reduce((s, x) => s + (x.amount || 0), 0);
       const total = sum(() => true), plan = sum(x => x.kind === "plan"), due = sum(x => x.kind === "due");
-      const owed = members().reduce((s, m) => s + (m.dueTotal || 0), 0);
+      const owed = mine().reduce((s, m) => s + (m.dueTotal || 0), 0);
       const head = h("div", { class: "card2" }, h("b", {}, "Collected: " + rs(total)),
         h("p", { class: "hint" }, "Plans " + rs(plan) + " · Due payments " + rs(due) + " · " + p.length + " payments"),
-        h("p", { class: "hint" }, "Still owed by all members: " + rs(owed)));
+        h("p", { class: "hint" }, "Still owed: " + rs(owed)));
       if (mode.value === "day") {
         p.sort((x, y) => (x.createdAt && y.createdAt ? y.createdAt.seconds - x.createdAt.seconds : 0));
         out.replaceChildren(head, rows(p.map(x => h("div", { class: "item" }, h("div", { class: "grow" }, h("b", {}, x.memberName), h("small", {}, x.kind === "due" ? "Due payment" : "Plan payment")), h("b", {}, rs(x.amount)))), "No payments on this date."), more(p.length));
@@ -199,7 +209,7 @@ function collection_(c) {
 }
 
 export function initReports() {
-  registerScreen("attendance-sheet", screen(attendanceSheet));
+  registerScreen("attendance-sheet", screen(attendanceSheet, false));
   registerScreen("subscriptions", screen(subscriptionSheet));
   registerScreen("expired", screen(expired));
   registerScreen("expiring", screen(expiring));

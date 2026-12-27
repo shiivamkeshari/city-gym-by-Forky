@@ -1,5 +1,5 @@
 import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js";
-import { loadAll, members, safe } from "./store.js";
+import { loadAll, members, safe, inSession } from "./store.js";
 import { rank, decide } from "./search.js";
 import * as session from "./session.js";
 import { bubble, bubbleNode, todayISO, nowHM } from "./util.js";
@@ -22,7 +22,19 @@ export function markAttendance(text) {
 async function one(name) {
   try { await loadAll(); }
   catch (e) { bubble("Could not load members: " + e.message + ". Check your internet and try again.", "bad"); return; }
-  const d = decide(rank(name, members()));
+  const sess = session.current();
+  const d = decide(rank(name, members().filter(m => inSession(m, sess))));
+  const other = d.none && decide(rank(name, members()));
+  if (other && !other.none) {
+    const list = other.pick ? [other.pick] : other.many;
+    bubble("“" + name + "” is not in the " + session.label(sess) + " session.", "bad",
+      list.map(m => [m.name + " · switch to " + session.label(m.batch) + " and mark", b => {
+        const r = b.querySelector(".qr"); if (r) r.remove();
+        session.set(m.batch);
+        mark(m).catch(e => fail(m.name, e));
+      }]));
+    return;
+  }
   if (d.none) { bubble("No member found for “" + name + "”. Check the spelling, or use New to add them.", "bad"); return; }
   if (d.pick) return mark(d.pick);
   bubble("More than one member matches “" + name + "”. Pick one:", "",
@@ -35,6 +47,7 @@ async function one(name) {
 async function mark(m) {
   const sess = session.current();
   if (!sess) { bubble("Choose a session first: type morning or evening.", "bad"); return; }
+  if (!inSession(m, sess)) { bubble(m.name + " is in the " + session.label(m.batch) + " session. Type " + m.batch + " to switch.", "bad"); return; }
   const date = todayISO(), id = date + "_" + sess + "_" + m.id, ref = doc(db, "attendance", id);
   const sLabel = session.label(sess);
 

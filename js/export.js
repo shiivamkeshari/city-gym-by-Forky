@@ -5,7 +5,7 @@ import { todayISO, toISO } from "./util.js";
 import { statusOf } from "./store.js";
 
 const COLS = {
-  members: ["id", "name", "phone", "joinDate", "planName", "startDate", "expiryDate", "dueTotal", "lastVisit", "status", "photoUrl"],
+  members: ["id", "name", "phone", "batch", "joinDate", "planName", "startDate", "expiryDate", "dueTotal", "lastVisit", "status", "photoUrl"],
   subscriptions: ["id", "memberId", "memberName", "type", "planName", "days", "price", "paid", "due", "startDate", "expiryDate", "createdAt"],
   payments: ["id", "memberId", "memberName", "date", "amount", "kind", "subscriptionId", "createdAt"],
   attendance: ["id", "date", "session", "time", "memberId", "memberName"]

@@ -5,6 +5,8 @@ import {
 import { todayISO, norm, diffDays } from "./util.js";
 
 export const EXPIRING_DAYS = 7;
+// Members without a session (added before this feature) show in both.
+export const inSession = (m, s) => !s || s === "all" || !m.batch || m.batch === s;
 export const state = { members: new Map(), plans: [], loaded: false };
 let loading = null, loadedAt = 0;
 
@@ -79,10 +81,10 @@ function subDoc(b, m, type, v) {
   return ref.id;
 }
 
-export async function createMember({ name, phone, photoUrl, joinDate, v }) {
+export async function createMember({ name, phone, photoUrl, joinDate, batch, v }) {
   const ref = doc(collection(db, "members"));
   const m = {
-    id: ref.id, name, nameLower: norm(name), phone, photoUrl, joinDate,
+    id: ref.id, name, nameLower: norm(name), phone, photoUrl, joinDate, batch,
     planId: v.plan.id, planName: v.plan.name, startDate: v.start, expiryDate: v.expiry,
     dueTotal: v.due, lastVisit: ""
   };
@@ -120,8 +122,8 @@ export async function payDue(m, amount) {
   return { m, res };
 }
 
-export async function updateInfo(m, { name, phone, photoUrl }) {
-  const upd = { name, nameLower: norm(name), phone };
+export async function updateInfo(m, { name, phone, photoUrl, batch }) {
+  const upd = { name, nameLower: norm(name), phone, batch };
   if (photoUrl !== null) upd.photoUrl = photoUrl;
   const b = writeBatch(db);
   b.update(doc(db, "members", m.id), upd);
