@@ -2,7 +2,7 @@
 // This page is public (no login), so only put contact details you are happy to share with anyone.
 export const FORKY = {
   name: "Forky",
-  tagline: "Your business, managed your way with Forky",
+  tagline: "Your Business, managed Your Way with Forky",
   logo: "",                    // optional image file in this folder, e.g. "forky-logo.png"
 
   about: [
@@ -39,18 +39,18 @@ export const FORKY = {
     role: "Founder, Forky",
     photo: "",                 // optional image file in this folder, e.g. "shivam.jpg"
     bio: [
-      "Shivam is enrolled in the IIT (ISM) Dhanbad – IIM Mumbai Integrated Dual Degree Program: BTech in Mining Engineering at IIT (ISM) Dhanbad and MBA in Logistics and Supply Chain Management at IIM Mumbai. He is a member of E-Cell, IIT-ISM, and an organiser of E-Summit 2026.",
-      "He has built RISM (ISM Ride Share), a distribution management system and WhatsApp bot for the Sagar Sweets Bisleri dealership, and the City Gym app. His focus is product thinking, operations and practical problem-solving."
+      "Shivam is a student at IIT (ISM) Dhanbad and IIM Mumbai",
+      "His focus is product thinking, operations and practical problem-solving."
     ]
   },
 
   contactTitle: "Get in touch",
   contactText: "Want something like this for your business? Write to us and tell us how you work today.",
-  whatsapp: "",                // digits with country code, no + or spaces, e.g. "919876543210"
+  whatsapp: "919122382738",                // digits with country code, no + or spaces, e.g. "919876543210"
   whatsappMessage: "Hi Forky, I saw the City Gym, Mohania app and I'm interested in something similar.",
   email: "ismite.shiv@gmail.com",
   socials: [
-    { label: "Shivam on LinkedIn", url: "https://www.linkedin.com/in/shiivam5686" },
-    { label: "Shivam on Instagram", url: "https://www.instagram.com/shiivam_5686" }
+    { label: "LinkedIn", url: "https://www.linkedin.com/in/shiivam5686" },
+    { label: "Instagram", url: "https://www.instagram.com/shiivam_5686" }
   ]
 };
