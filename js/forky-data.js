@@ -1,8 +1,7 @@
-// EDIT ME: everything on the Forky page comes from here. Empty sections are hidden automatically.
-// This page is public (no login), so only put contact details you are happy to share with anyone.
+
 export const FORKY = {
   name: "Forky",
-  tagline: "Your Business, managed Your Way with Forky",
+  tagline: "Your Business, manage it Your Way with Forky",
   logo: "forky.jpg",                    
 
   about: [
@@ -30,7 +29,8 @@ export const FORKY = {
   projects: [
     { name: "City Gym 2.0 Mohania", description: "Membership, attendance and dues tracker for a local gym.", url: "./" },
     { name: "Sagar Sweets Bisleri dealership", description: "A distribution management system and a WhatsApp bot." },
-    { name: "RISM (ISM Ride Share)", description: "Ride sharing built for the IIT (ISM) community." }
+    { name: "RISM (ISM Ride Share)", description: "Ride sharing built for the IIT (ISM) community." },
+    { name: "IPO Allotment Checker", description: "Privacy-first IPO allotment checks. Your PANs go only to the registrars, never to a third-party site. Run it on your own devices locally." },
   ],
 
   founder: {
@@ -39,14 +39,15 @@ export const FORKY = {
     role: "Founder, Forky",
     photo: "shivam.png",                
     bio: [
-      "Shivam is a student at IIT (ISM) Dhanbad and IIM Mumbai",
+      "Education: B.Tech @IIT (ISM) Dhanbad",
+      "           MBA @IIM Mumbai",
       "His focus is product thinking, operations and practical problem-solving."
     ]
   },
 
   contactTitle: "Get in touch",
   contactText: "Want something like this for your business? Write to us and tell us how you work today.",
-  whatsapp: "919122382738",                // digits with country code, no + or spaces, e.g. "919876543210"
+  whatsapp: "919122382738",               
   whatsappMessage: "Hi Forky, I saw the City Gym, Mohania app and I'm interested in something similar.",
   email: "ismite.shiv@gmail.com",
   socials: [
