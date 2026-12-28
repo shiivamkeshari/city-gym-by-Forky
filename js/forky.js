@@ -51,7 +51,14 @@ if (fd && fd.name) {
 const wa = (F.whatsapp || "").replace(/\D/g, "");
 const links = [];
 if (wa) links.push(btn("Message on WhatsApp", "https://wa.me/" + wa + (F.whatsappMessage ? "?text=" + encodeURIComponent(F.whatsappMessage) : "")));
-if (F.email) links.push(btn("Email ", "mailto:" + F.email, "btn sec", false));
+if (F.email) {
+  const subj = encodeURIComponent(F.emailSubject || ""), body = encodeURIComponent(F.emailBody || "");
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const href = mobile
+    ? "mailto:" + F.email + "?subject=" + subj + "&body=" + body
+    : "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(F.email) + "&su=" + subj + "&body=" + body;
+  links.push(btn("Email", href, "btn sec", !mobile));
+}
 (F.socials || []).filter(s => s.label && okUrl(s.url)).forEach(s => links.push(btn(s.label, s.url, "btn sec")));
 if (links.length) root.append(section(F.contactTitle || "Get in touch", F.contactText ? h("p", {}, F.contactText) : null, links));
 
