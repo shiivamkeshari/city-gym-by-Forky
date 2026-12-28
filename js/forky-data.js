@@ -50,6 +50,8 @@ export const FORKY = {
   whatsapp: "919122382738",               
   whatsappMessage: "Hi Forky, I saw the City Gym, Mohania app and I'm interested in something similar.",
   email: "ismite.shiv@gmail.com",
+  emailSubject: "Enquiry for Forky",
+  emailBody: "Hi Forky,\n\nI saw the City Gym app and I'm interested in something similar for my business.\n\nBusiness type:\nWhat I need:\n\nThanks,",
   socials: [
     { label: "LinkedIn", url: "https://www.linkedin.com/in/shiivam5686" },
     { label: "Instagram", url: "https://www.instagram.com/shiivam_5686" }
