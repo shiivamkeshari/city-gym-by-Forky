@@ -51,7 +51,7 @@ if (fd && fd.name) {
 const wa = (F.whatsapp || "").replace(/\D/g, "");
 const links = [];
 if (wa) links.push(btn("Message on WhatsApp", "https://wa.me/" + wa + (F.whatsappMessage ? "?text=" + encodeURIComponent(F.whatsappMessage) : "")));
-if (F.email) links.push(btn("Email " + F.email, "mailto:" + F.email, "btn sec", false));
+if (F.email) links.push(btn("Email ", "mailto:" + F.email, "btn sec", false));
 (F.socials || []).filter(s => s.label && okUrl(s.url)).forEach(s => links.push(btn(s.label, s.url, "btn sec")));
 if (links.length) root.append(section(F.contactTitle || "Get in touch", F.contactText ? h("p", {}, F.contactText) : null, links));
 
