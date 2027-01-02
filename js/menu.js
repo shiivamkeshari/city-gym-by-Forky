@@ -14,6 +14,7 @@ export const SCREENS = [
   { id: "inactive", title: "Inactive members", part: 5, menu: true, names: ["inactive members", "inactive"] },
   { id: "plans", title: "Plans and prices", part: 3, menu: true, names: ["plans and prices", "plans", "plan", "prices"] },
   { id: "backup", title: "Backup and export", part: 5, menu: true, names: ["backup and export", "backup", "export"] },
+  { id: "staff-record", title: "Staff record", part: 7, menu: true, names: ["staff record", "staff records", "staff report"] },
   { id: "access", title: "Staff", part: 7, menu: true, names: ["staff", "temporary access", "access", "temporary"] }
 ];
 

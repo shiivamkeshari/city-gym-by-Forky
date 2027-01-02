@@ -6,5 +6,6 @@ import { initMembers } from "./members.js";
 import { initReports } from "./reports.js";
 import { initExport } from "./export.js";
 import { initAccess } from "./tempaccess.js";
+import { initStaffRecord } from "./staffrecord.js";
 
-export function initFeatures() { initPlans(); initNew(); initRenewal(); initMembers(); initReports(); initExport(); initAccess(); }
+export function initFeatures() { initPlans(); initNew(); initRenewal(); initMembers(); initReports(); initExport(); initAccess(); initStaffRecord(); }
