@@ -20,7 +20,7 @@ export async function enter(user, tok, hooks) {
       if (s.exists()) {
         const st = s.data().tok, a = await getDoc(doc(db, "access", st));
         if (a.exists() && isLive(a.data())) { begin(st, a.data()); return true; }
-        if (!tok || tok === st) { accTok = st; gate(st, "Temporary access has ended.", true); return true; }
+        if (!tok || tok === st) { accTok = st; gate(st, "Access has ended.", true); return true; }
       }
     } catch (e) { /* not staff */ }
   }
@@ -42,8 +42,6 @@ function begin(tok, a) {
   accTok = tok; endMs = a.endAt.toMillis(); ticks = 0;
   setStaff(tok, a.name || "");
   document.body.dataset.role = "staff";
-  $("accessLabel").textContent = "Temporary" + (a.name ? " · " + a.name : "") + " · until " + fmtWhen(new Date(endMs));
-  $("accessLabel").hidden = false;
   ui.show("app");
   $("feed").replaceChildren();
   ui.startChat();
@@ -53,11 +51,11 @@ function begin(tok, a) {
 }
 
 async function tick() {
-  if (Date.now() >= endMs) return end("Temporary access has ended.");
+  if (Date.now() >= endMs) return end("Access has ended.");
   if (++ticks % 2) return;
   try {
     const a = await getDoc(doc(db, "access", accTok));
-    if (!a.exists() || a.data().status !== "active") end("Temporary access was cancelled.");
+    if (!a.exists() || a.data().status !== "active") end("Access was cancelled.");
   } catch (e) { /* offline: rules still protect the data */ }
 }
 

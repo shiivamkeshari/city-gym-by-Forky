@@ -10,8 +10,8 @@ const MESSAGES = {
   "auth/invalid-email": "Enter a valid email address.",
   "auth/too-many-requests": "Too many tries. Wait a few minutes, then try again.",
   "auth/network-request-failed": "No internet connection. Check your network and try again.",
-  "auth/operation-not-allowed": "Temporary access is not switched on yet. Ask the owner.",
-  "auth/admin-restricted-operation": "Temporary access is not switched on yet. Ask the owner.",
+  "auth/operation-not-allowed": "This link is not switched on yet. Ask the owner.",
+  "auth/admin-restricted-operation": "This link is not switched on yet. Ask the owner.",
   "timeout": "No internet connection. Check your network and try again."
 };
 export const friendly = e => MESSAGES[e && e.code] || "Something went wrong: " + ((e && e.message) || "unknown error");
