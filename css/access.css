@@ -1,0 +1,6 @@
+/* Temporary access */
+body[data-role="staff"] #menuBtn{display:none}
+#accessLabel{color:var(--accent);font-weight:600}
+.warnbox{background:#fff0c2;color:#5c4000;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .warnbox{background:#463a10;color:#ffd666}}
+:root[data-theme="dark"] .warnbox{background:#463a10;color:#ffd666}
