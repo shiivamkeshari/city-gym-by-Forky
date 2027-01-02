@@ -1,5 +1,5 @@
 import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js";
-import { loadAll, members, safe, inSession } from "./store.js";
+import { loadAll, reloadIfOld, members, safe, role, tag } from "./store.js";
 import { rank, decide } from "./search.js";
 import * as session from "./session.js";
 import { bubble, bubbleNode, todayISO, nowHM } from "./util.js";
@@ -22,18 +22,10 @@ export function markAttendance(text) {
 async function one(name) {
   try { await loadAll(); }
   catch (e) { bubble("Could not load members: " + e.message + ". Check your internet and try again.", "bad"); return; }
-  const sess = session.current();
-  const d = decide(rank(name, members().filter(m => inSession(m, sess))));
-  const other = d.none && decide(rank(name, members()));
-  if (other && !other.none) {
-    const list = other.pick ? [other.pick] : other.many;
-    bubble("“" + name + "” is not in the " + session.label(sess) + " session.", "bad",
-      list.map(m => [m.name + " · switch to " + session.label(m.batch) + " and mark", b => {
-        const r = b.querySelector(".qr"); if (r) r.remove();
-        session.set(m.batch);
-        mark(m).catch(e => fail(m.name, e));
-      }]));
-    return;
+  let d = decide(rank(name, members()));
+  if (d.none) {
+    // Maybe the member was added on another device: refresh once (at most every 30 seconds) and look again.
+    try { if (await reloadIfOld()) d = decide(rank(name, members())); } catch (e) { /* offline: keep the cached answer */ }
   }
   if (d.none) { bubble("No member found for “" + name + "”. Check the spelling, or use New to add them.", "bad"); return; }
   if (d.pick) return mark(d.pick);
@@ -47,7 +39,6 @@ async function one(name) {
 async function mark(m) {
   const sess = session.current();
   if (!sess) { bubble("Choose a session first: type morning or evening.", "bad"); return; }
-  if (!inSession(m, sess)) { bubble(m.name + " is in the " + session.label(m.batch) + " session. Type " + m.batch + " to switch.", "bad"); return; }
   const date = todayISO(), id = date + "_" + sess + "_" + m.id, ref = doc(db, "attendance", id);
   const sLabel = session.label(sess);
 
@@ -60,7 +51,7 @@ async function mark(m) {
     const a = [];
     const st = m.expiryDate < date ? "expired" : "";
     if (st || (m.dueTotal || 0) > 0 || m.expiryDate <= addSeven(date)) a.push(["Renew", () => startRenewal(m.id)]);
-    a.push(["Profile", () => openProfile(m.id)]);
+    if (!role.staff) a.push(["Profile", () => openProfile(m.id)]);
     if (fresh) a.push(["Undo", btn => undo(m, ref, id, prevVisit, btn)]);
     return a;
   };
@@ -75,7 +66,7 @@ async function mark(m) {
 
   const time = nowHM();
   const b = writeBatch(db);
-  b.set(ref, { date, session: sess, memberId: m.id, memberName: m.name, time, createdAt: serverTimestamp() });
+  b.set(ref, { date, session: sess, memberId: m.id, memberName: m.name, time, ...tag(), createdAt: serverTimestamp() });
   b.update(doc(db, "members", m.id), { lastVisit: date });
   const res = await safe(b.commit());
   m.lastVisit = date;

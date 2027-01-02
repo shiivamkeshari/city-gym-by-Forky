@@ -11,14 +11,15 @@ initMenu();
 initChat();
 
 function show(which) {
-  ["setupError", "login", "app"].forEach(id => { $(id).hidden = id !== which; });
+  ["setupError", "login", "staffGate", "app"].forEach(id => { $(id).hidden = id !== which; });
 }
 
 async function boot() {
   if (!configOk()) { show("setupError"); return; }
-  const [{ onUser, login, logout, resetPassword, friendly }, { db, collection, getDocs, query, limit }, store, features] =
-    await Promise.all([import("./auth.js"), import("./firebase.js"), import("./store.js"), import("./features.js")]);
+  const [{ onUser, login, logout, resetPassword, friendly }, { db, collection, getDocs, query, limit }, store, features, staff] =
+    await Promise.all([import("./auth.js"), import("./firebase.js"), import("./store.js"), import("./features.js"), import("./staff.js")]);
   features.initFeatures();
+  staff.initGate();
 
   const msg = (t, ok) => { $("loginMsg").textContent = t || ""; $("loginMsg").className = "msg" + (ok ? " ok" : ""); };
 
@@ -38,7 +39,12 @@ async function boot() {
   $("logoutBtn").addEventListener("click", () => logout());
 
   onUser(async user => {
-    if (!user) { resetUI(); store.resetStore(); $("password").value = ""; show("login"); return; }
+    if (!user || user.isAnonymous) {
+      // Temporary staff: link with #a=token, or a browser that already claimed one.
+      const tok = (location.hash.match(/^#a=([A-Za-z0-9]{32})$/) || [])[1] || "";
+      if (await staff.enter(user, tok, { show, startChat })) return;
+      resetUI(); store.resetStore(); $("password").value = ""; show("login"); return;
+    }
     show("app");
     $("feed").replaceChildren();
     startChat();
@@ -53,6 +59,4 @@ async function boot() {
     }
   });
 }
-boot().catch(() => {
-  document.body.append(Object.assign(document.createElement("p"), { className: "card", textContent: "The app could not load. Check your internet and reopen it." }));
-});
+boot();

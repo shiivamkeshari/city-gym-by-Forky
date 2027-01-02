@@ -13,37 +13,41 @@ export const SCREENS = [
   { id: "collection", title: "Collection report", part: 5, menu: true, names: ["collection report", "collection", "collections"] },
   { id: "inactive", title: "Inactive members", part: 5, menu: true, names: ["inactive members", "inactive"] },
   { id: "plans", title: "Plans and prices", part: 3, menu: true, names: ["plans and prices", "plans", "plan", "prices"] },
-  { id: "backup", title: "Backup and export", part: 5, menu: true, names: ["backup and export", "backup", "export"] }
+  { id: "backup", title: "Backup and export", part: 5, menu: true, names: ["backup and export", "backup", "export"] },
+  { id: "access", title: "Temporary access", part: 7, menu: true, names: ["temporary access", "access", "temporary"] }
 ];
 
 const registry = {}; // later parts call registerScreen(id, render(container))
 export const registerScreen = (id, fn) => { registry[id] = fn; };
 
+// Temporary staff may only reach New and Renewal.
+const isStaff = () => document.body.dataset.role === "staff";
+const STAFF_OK = ["new", "renewal"];
+
 export function matchItem(text) {
   const k = text.trim().toLowerCase().replace(/\s+/g, " ");
-  return SCREENS.find(s => s.names.includes(k)) || null;
+  return SCREENS.find(s => s.names.includes(k) && (!isStaff() || STAFF_OK.includes(s.id))) || null;
 }
 
 /* ---- drawer ---- */
-export function openMenu() { $("drawer").classList.add("open"); $("scrim").hidden = false; }
+export function openMenu() { if (isStaff()) return; $("drawer").classList.add("open"); $("scrim").hidden = false; }
 export function closeMenu() { $("drawer").classList.remove("open"); $("scrim").hidden = true; }
 
 /* ---- screens ---- */
 let screenOpen = false;
 export function openScreen(id) {
   const s = SCREENS.find(x => x.id === id);
-  if (!s) return;
+  if (!s || (isStaff() && !STAFF_OK.includes(id))) return;
   closeMenu();
   $("screenTitle").textContent = s.title;
   const body = $("screenBody");
-  const box = document.createElement("div"); // fresh box, so a slow earlier screen cannot overwrite this one
-  body.replaceChildren(box);
-  if (registry[id]) registry[id](box);
+  body.replaceChildren();
+  if (registry[id]) registry[id](body);
   else {
     const p = document.createElement("p");
     p.className = "stub";
     p.textContent = "Coming in Part " + s.part + ".";
-    box.appendChild(p);
+    body.appendChild(p);
   }
   $("chat").hidden = true;
   $("screen").hidden = false;

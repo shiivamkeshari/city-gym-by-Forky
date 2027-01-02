@@ -1,19 +1,18 @@
 // Data layer: in-memory cache of members and plans (loaded once per app open) plus all writes.
 import {
-  db, collection, doc, getDocs, writeBatch, serverTimestamp, increment
+  db, collection, doc, getDocs, writeBatch, serverTimestamp
 } from "./firebase.js";
 import { todayISO, norm, diffDays } from "./util.js";
 
 export const EXPIRING_DAYS = 7;
-// Members without a session (added before this feature) show in both.
-export const inSession = (m, s) => !s || s === "all" || !m.batch || m.batch === s;
-export const state = { members: new Map(), plans: [], loaded: false };
-let loading = null, loadedAt = 0;
 
-// Picks up changes made on another device when the app comes back after 10 minutes.
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && loadedAt && state.members.size && Date.now() - loadedAt > 600000) loadAll(true).catch(() => {});
-});
+// Temporary staff mode (set by staff.js). Records staff create carry these tags; firestore.rules check them.
+export const role = { staff: false, tok: "", name: "" };
+export const setStaff = (tok, name) => { role.staff = true; role.tok = tok; role.name = name || ""; };
+export const clearStaff = () => { role.staff = false; role.tok = ""; role.name = ""; };
+export const tag = () => (role.staff ? { temp: true, tok: role.tok, tname: role.name || "Temporary" } : {});
+export const state = { members: new Map(), plans: [], loaded: false, at: 0 };
+let loading = null;
 
 const bySort = (a, b) => (a.sort ?? 0) - (b.sort ?? 0);
 export const members = () => [...state.members.values()];
@@ -30,13 +29,18 @@ export function loadAll(force = false) {
     state.members.clear();
     ms.forEach(d => state.members.set(d.id, { id: d.id, ...d.data() }));
     state.plans = ps.docs.map(d => ({ id: d.id, ...d.data() })).sort(bySort);
-    const cached = ms.metadata.fromCache || ps.metadata.fromCache;
-    if (!state.plans.length && !cached) await seedPlans(); // never overwrite plans from an empty offline cache
-    state.loaded = !cached;
-    loadedAt = Date.now();
+    if (!state.plans.length && !role.staff) await seedPlans();
+    state.loaded = true;
+    state.at = Date.now();
   })();
   loading.then(() => { loading = null; }, () => { loading = null; });
   return loading;
+}
+// Reloads members and plans if the cache is older than gapMs (picks up members added on another device).
+export async function reloadIfOld(gapMs = 30000) {
+  if (Date.now() - state.at < gapMs) return false;
+  await loadAll(true);
+  return true;
 }
 export function resetStore() { state.members.clear(); state.plans = []; state.loaded = false; }
 
@@ -68,7 +72,7 @@ function payDoc(b, m, amount, kind, subId) {
   if (!(amount > 0)) return;
   b.set(doc(collection(db, "payments")), {
     memberId: m.id, memberName: m.name, date: todayISO(), amount, kind,
-    subscriptionId: subId || "", createdAt: serverTimestamp()
+    subscriptionId: subId || "", ...tag(), createdAt: serverTimestamp()
   });
 }
 function subDoc(b, m, type, v) {
@@ -76,21 +80,21 @@ function subDoc(b, m, type, v) {
   b.set(ref, {
     memberId: m.id, memberName: m.name, type, planId: v.plan.id, planName: v.plan.name,
     days: v.days, price: v.price, paid: v.paid, due: v.due,
-    startDate: v.start, expiryDate: v.expiry, createdAt: serverTimestamp()
+    startDate: v.start, expiryDate: v.expiry, ...tag(), createdAt: serverTimestamp()
   });
   return ref.id;
 }
 
-export async function createMember({ name, phone, photoUrl, joinDate, batch, v }) {
+export async function createMember({ name, phone, photoUrl, joinDate, v }) {
   const ref = doc(collection(db, "members"));
   const m = {
-    id: ref.id, name, nameLower: norm(name), phone, photoUrl, joinDate, batch,
+    id: ref.id, name, nameLower: norm(name), phone, photoUrl, joinDate,
     planId: v.plan.id, planName: v.plan.name, startDate: v.start, expiryDate: v.expiry,
     dueTotal: v.due, lastVisit: ""
   };
   const b = writeBatch(db);
   const { id, ...data } = m;
-  b.set(ref, { ...data, createdAt: serverTimestamp() });
+  b.set(ref, { ...data, ...tag(), createdAt: serverTimestamp() });
   const subId = subDoc(b, m, "new", v);
   payDoc(b, m, v.paid, "plan", subId);
   const res = await safe(b.commit());
@@ -104,7 +108,7 @@ export async function renewMember(m, v) {
     planId: v.plan.id, planName: v.plan.name, startDate: v.start,
     expiryDate: v.expiry, dueTotal: (m.dueTotal || 0) + v.due
   };
-  b.update(doc(db, "members", m.id), { ...upd, dueTotal: increment(v.due) });
+  b.update(doc(db, "members", m.id), upd);
   const subId = subDoc(b, m, "renewal", v);
   payDoc(b, m, v.paid, "plan", subId);
   const res = await safe(b.commit());
@@ -115,15 +119,15 @@ export async function renewMember(m, v) {
 export async function payDue(m, amount) {
   const b = writeBatch(db);
   const dueTotal = (m.dueTotal || 0) - amount;
-  b.update(doc(db, "members", m.id), { dueTotal: increment(-amount) });
+  b.update(doc(db, "members", m.id), { dueTotal });
   payDoc(b, m, amount, "due", "");
   const res = await safe(b.commit());
   m.dueTotal = dueTotal;
   return { m, res };
 }
 
-export async function updateInfo(m, { name, phone, photoUrl, batch }) {
-  const upd = { name, nameLower: norm(name), phone, batch };
+export async function updateInfo(m, { name, phone, photoUrl }) {
+  const upd = { name, nameLower: norm(name), phone };
   if (photoUrl !== null) upd.photoUrl = photoUrl;
   const b = writeBatch(db);
   b.update(doc(db, "members", m.id), upd);

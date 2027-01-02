@@ -52,3 +52,14 @@ export function bubbleNode(node, cls = "") {
   f.scrollTop = f.scrollHeight;
   return d;
 }
+
+/* ---- Temporary access ---- */
+export async function sha256hex(s) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+export function randomId(len) {
+  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(len)), x => A[x % 62]).join("");
+}
+export const fmtWhen = d => d.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });

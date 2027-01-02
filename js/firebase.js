@@ -14,5 +14,5 @@ export const db = initializeFirestore(app, {
 
 export {
   collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit, writeBatch, serverTimestamp, onSnapshot, runTransaction, increment
+  query, where, orderBy, limit, writeBatch, serverTimestamp, Timestamp, onSnapshot, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js";
