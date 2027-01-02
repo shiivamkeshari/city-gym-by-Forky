@@ -135,3 +135,6 @@ export async function updateInfo(m, { name, phone, photoUrl }) {
   Object.assign(m, upd);
   return { m, res };
 }
+
+// Temporary: shows all members until the session filter is restored.
+export const inSession = () => true;
